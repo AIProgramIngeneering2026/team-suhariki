@@ -1,4 +1,4 @@
-using ResourceBooking.Core.Errors;
+﻿using ResourceBooking.Core.Errors;
 
 namespace ResourceBooking.Core.Bookings;
 
@@ -13,7 +13,7 @@ namespace ResourceBooking.Core.Bookings;
 ///
 /// Класс не потокобезопасен: менять его нужно через IBookingRepository.UpdateAsync, который
 /// выполняет изменение атомарно (аналог условного UPDATE в транзакции).
-public sealed class Booking
+public sealed partial class Booking
 {
     public const int DefaultMaxFailedChecks = 3;
 
@@ -184,3 +184,4 @@ public sealed class Booking
     private InvalidTransitionException Invalid(BookingCommand command, string reason) =>
         new(command, Status, reason);
 }
+
