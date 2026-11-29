@@ -1,0 +1,18 @@
+﻿services:
+  core-tests:
+    image: mcr.microsoft.com/dotnet/sdk:8.0
+    working_dir: /src
+    volumes:
+      - ./:/input:ro
+    entrypoint: ["sh","-ec","cp -R /input/src /input/tests . && find . -type d \\( -name obj -o -name bin \\) -prune -exec rm -rf {} + && dotnet test tests/ResourceBooking.Core.Tests"]
+  api-tests:
+    build:
+      context: .
+      dockerfile: tests/Dockerfile
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+    volumes:
+      - ./:/project:ro
+    working_dir: /project
+    entrypoint: ["python","tests/test_api.py"]
+
