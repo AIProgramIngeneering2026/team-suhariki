@@ -1,4 +1,4 @@
-openapi: 3.0.3
+﻿openapi: 3.0.3
 info:
   title: РесурсБронь API
   version: 0.1.0
@@ -748,6 +748,7 @@ components:
       enum:
         - invalid_params
         - missing_idempotency_key
+        - unknown_operation
         - unknown_resource_type
         - invalid_interval
         - interval_started
@@ -968,3 +969,4 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+
