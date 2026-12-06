@@ -10,7 +10,7 @@ namespace ResourceBooking.Core.Tests.Bookings;
 public class JobVillainTests
 {
     [Fact]
-    public void З1_двойная_работа_второй_start_отклоняется()
+    public void test_begin_when_running_throws()
     {
         // create, start, start
         var booking = Requested();
@@ -21,7 +21,7 @@ public class JobVillainTests
     }
 
     [Fact]
-    public void З1_после_restart_ответ_пропавшего_Tool_не_принимается()
+    public void test_confirm_after_restart_rejects_stale_result()
     {
         // create, start(#1), restart, start(#2) — работает только #2; итог #1 отклоняется
         var booking = Requested();
@@ -35,7 +35,7 @@ public class JobVillainTests
     }
 
     [Fact]
-    public void З2_вечная_работа_restart_снимает_проверку()
+    public void test_restart_when_running_releases_check()
     {
         // create, start, restart → requested без работающего Tool, проверку можно запустить снова
         var booking = Requested();
@@ -49,7 +49,7 @@ public class JobVillainTests
     }
 
     [Fact]
-    public void З2_вечная_работа_дедлайн_завершает_Job_даже_во_время_проверки()
+    public void test_timeout_when_running_finishes_job()
     {
         // create, start, (restart), TimeOut → timed_out; поздний finish отклоняется
         var booking = Requested();
@@ -63,7 +63,7 @@ public class JobVillainTests
     }
 
     [Fact]
-    public void З3_отменить_можно_только_confirmed_отмена_во_время_проверки_отклоняется()
+    public void test_cancel_when_running_throws()
     {
         // create, start, cancel → отказ (ADR-0004)
         var booking = Requested();
@@ -74,7 +74,7 @@ public class JobVillainTests
     }
 
     [Fact]
-    public void З3_отменённое_не_становится_готовым()
+    public void test_confirm_after_cancel_throws()
     {
         // create, start, finish, cancel, start / finish / check-in → отказ
         var booking = Confirmed();
@@ -88,7 +88,7 @@ public class JobVillainTests
     }
 
     [Fact]
-    public void З4_два_итога_rejected_не_становится_confirmed()
+    public void test_confirm_after_rejection_throws()
     {
         // create, start, finish(reject), finish(pass) → отказ
         var booking = Requested();
@@ -100,7 +100,7 @@ public class JobVillainTests
     }
 
     [Fact]
-    public void З4_два_итога_check_failed_не_становится_confirmed()
+    public void test_confirm_after_failure_throws()
     {
         var booking = CheckFailed();
 
@@ -110,7 +110,7 @@ public class JobVillainTests
     }
 
     [Fact]
-    public void З4_итог_упавшей_попытки_не_принимается_после_повтора()
+    public void test_confirm_after_retry_rejects_stale_attempt()
     {
         // create, start(#1), fail(#1), start(#2), finish(#1) → отказ: у #1 уже был итог
         var booking = Requested();
@@ -123,7 +123,7 @@ public class JobVillainTests
     }
 
     [Fact]
-    public void З5_успех_без_работы_confirm_без_start_отклоняется()
+    public void test_confirm_without_start_throws()
     {
         // create, finish → отказ
         var booking = Requested();
@@ -134,7 +134,7 @@ public class JobVillainTests
     }
 
     [Fact]
-    public void З5_успех_без_работы_check_in_из_requested_отклоняется()
+    public void test_checkin_when_requested_throws()
     {
         var booking = Requested();
 
@@ -145,7 +145,7 @@ public class JobVillainTests
     [Theory]
     [InlineData(BookingStatus.Confirmed)]
     [InlineData(BookingStatus.Used)]
-    public void З6_повтор_успешного_готовый_Job_не_уходит_в_работу(BookingStatus done)
+    public void test_begin_when_finished_throws(BookingStatus done)
     {
         // create, start, finish, start → отказ
         var booking = InStatus(done);

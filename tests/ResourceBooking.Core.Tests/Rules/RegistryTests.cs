@@ -9,7 +9,7 @@ public class RegistryTests
     [Theory]
     [InlineData("overlap", typeof(OverlapRule))]
     [InlineData("user_limit", typeof(UserLimitRule))]
-    public void По_имени_операции_выдаёт_Tool(string code, Type expected)
+    public void test_lookup_with_known_code_returns_tool(string code, Type expected)
     {
         var rule = Registry().Get(code);
 
@@ -21,7 +21,7 @@ public class RegistryTests
     [InlineData("send_sms")]
     [InlineData("OVERLAP")]
     [InlineData("")]
-    public void Неизвестная_операция_ошибка_unknown_operation(string code)
+    public void test_lookup_with_unknown_code_throws(string code)
     {
         var error = Assert.Throws<UnknownOperationException>(() => Registry().Get(code));
 
@@ -30,19 +30,19 @@ public class RegistryTests
     }
 
     [Fact]
-    public void Правила_отдаются_в_порядке_Order_независимо_от_порядка_регистрации()
+    public void test_rules_when_registered_backwards_follow_order()
     {
         Assert.Equal(new[] { "overlap", "user_limit" }, Registry().GetRules().Select(r => r.Code));
     }
 
     [Fact]
-    public void Пустой_список_правил_ошибка_конфигурации()
+    public void test_registry_without_rules_throws()
     {
         Assert.Throws<InvalidOperationException>(() => new BookingRuleRegistry([]));
     }
 
     [Fact]
-    public void Повтор_кода_правила_ошибка_конфигурации()
+    public void test_registry_with_duplicate_codes_throws()
     {
         Assert.Throws<InvalidOperationException>(() => new BookingRuleRegistry([new OverlapRule(), new OverlapRule()]));
     }
