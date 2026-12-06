@@ -140,13 +140,19 @@ public class DispatcherTests
     }
 
     [Fact]
-    public async Task test_timer_at_end_expires_booking()
+    public async Task test_timer_expires_booking_once_at_end()
     {
         var core = new TestCore();
         var booking = await core.AddConfirmedAsync();
+        core.Clock.UtcNow = booking.End.AddTicks(-1);
+
+        Assert.Equal(0, await core.Timer.RunOnceAsync());
+        Assert.Equal(BookingStatus.Confirmed, booking.Status);
+
         core.Clock.UtcNow = booking.End;
 
         Assert.Equal(1, await core.Timer.RunOnceAsync());
         Assert.Equal(BookingStatus.Expired, booking.Status);
+        Assert.Equal(0, await core.Timer.RunOnceAsync());
     }
 }
