@@ -7,7 +7,7 @@ namespace ResourceBooking.Core.Tests.Bookings;
 public class BookingTests
 {
     [Fact]
-    public void Обычный_путь_от_создания_до_использования()
+    public void test_booking_when_used_completes_lifecycle()
     {
         var booking = Requested();
         Assert.Equal(BookingStatus.Requested, booking.Status);
@@ -24,7 +24,7 @@ public class BookingTests
     }
 
     [Fact]
-    public void Отклонение_сохраняет_код_причины()
+    public void test_reject_when_check_running_records_reason()
     {
         var booking = Requested();
         booking.Reject(booking.BeginCheck(), "limit_exceeded");
@@ -34,7 +34,7 @@ public class BookingTests
     }
 
     [Fact]
-    public void Падение_правила_повторяется_и_после_третьего_раза_Job_в_check_failed()
+    public void test_job_after_three_crashes_fails()
     {
         var booking = Requested();
 
@@ -51,7 +51,7 @@ public class BookingTests
     }
 
     [Fact]
-    public void Временный_сбой_снимает_проверку_без_засчитанной_попытки()
+    public void test_release_when_unavailable_preserves_retry_budget()
     {
         var booking = Requested();
         booking.ReleaseCheck(booking.BeginCheck());
@@ -73,7 +73,7 @@ public class BookingTests
     [InlineData(BookingStatus.Cancelled, BookingCommand.Cancel)]
     [InlineData(BookingStatus.Expired, BookingCommand.CheckIn)]
     [InlineData(BookingStatus.CheckFailed, BookingCommand.TimeOut)]
-    public void Недопустимый_переход_отклоняется_явной_ошибкой_и_не_меняет_состояние(
+    public void test_transition_when_forbidden_preserves_state(
         BookingStatus from, BookingCommand command)
     {
         var booking = InStatus(from);
@@ -93,7 +93,7 @@ public class BookingTests
     [InlineData(BookingStatus.Used)]
     [InlineData(BookingStatus.Expired)]
     [InlineData(BookingStatus.CheckFailed)]
-    public void Из_конечного_состояния_нет_ни_одного_перехода(BookingStatus final)
+    public void test_transition_when_terminal_throws(BookingStatus final)
     {
         foreach (var command in Enum.GetValues<BookingCommand>())
         {
@@ -104,7 +104,7 @@ public class BookingTests
     }
 
     [Fact]
-    public void Таблица_не_содержит_переходов_из_конечных_состояний()
+    public void test_transitions_when_terminal_are_empty()
     {
         Assert.All(BookingTransitions.All, t => Assert.False(t.From.IsFinal(), $"{t.Command} из {t.From}"));
     }
@@ -114,7 +114,7 @@ public class BookingTests
     [InlineData("resourceId")]
     [InlineData("end")]
     [InlineData("start")]
-    public void Неверные_параметры_дают_ошибку_с_указанием_поля(string field)
+    public void test_create_when_invalid_identifies_field(string field)
     {
         var user = field == "userId" ? Guid.Empty : Guid.NewGuid();
         var resource = field == "resourceId" ? Guid.Empty : Guid.NewGuid();

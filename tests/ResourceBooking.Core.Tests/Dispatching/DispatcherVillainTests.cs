@@ -8,7 +8,7 @@ namespace ResourceBooking.Core.Tests.Dispatching;
 public class DispatcherVillainTests
 {
     [Fact]
-    public async Task З1_двойная_работа_второй_Dispatcher_не_запускает_Tool_пока_идёт_первый()
+    public async Task test_dispatch_while_running_skips_second_tool()
     {
         var gate = new GateRule();
         var core = new TestCore(gate);
@@ -25,7 +25,7 @@ public class DispatcherVillainTests
     }
 
     [Fact]
-    public async Task З2_вечная_работа_после_перезапуска_Job_проверяется_заново_а_старый_итог_отбрасывается()
+    public async Task test_dispatch_after_restart_discards_stale_result()
     {
         var gate = new GateRule();
         var core = new TestCore(gate);
@@ -49,7 +49,7 @@ public class DispatcherVillainTests
     }
 
     [Fact]
-    public async Task З2_вечная_работа_таймер_переводит_зависший_Job_в_timed_out()
+    public async Task test_timer_when_tool_hangs_times_out()
     {
         var gate = new GateRule();
         var core = new TestCore(gate);
@@ -68,7 +68,7 @@ public class DispatcherVillainTests
     }
 
     [Fact]
-    public async Task З3_отменённое_не_становится_готовым_повторная_проверка_отклоняется()
+    public async Task test_dispatch_after_cancel_throws()
     {
         var core = new TestCore();
         var booking = await core.AddRequestedAsync();
@@ -81,7 +81,7 @@ public class DispatcherVillainTests
     }
 
     [Fact]
-    public async Task З4_два_итога_отклонённая_бронь_не_проверяется_повторно()
+    public async Task test_dispatch_after_rejection_throws()
     {
         var core = new TestCore(new MaxDurationRule(TimeSpan.FromMinutes(1)));
         var booking = await core.AddRequestedAsync();
@@ -93,7 +93,7 @@ public class DispatcherVillainTests
     }
 
     [Fact]
-    public async Task З5_успех_без_работы_confirmed_только_после_ответа_Tool()
+    public async Task test_confirm_while_tool_pending_waits_for_result()
     {
         var gate = new GateRule();
         var core = new TestCore(gate);
@@ -110,7 +110,7 @@ public class DispatcherVillainTests
     }
 
     [Fact]
-    public async Task З6_повтор_успешного_confirmed_не_уходит_в_работу()
+    public async Task test_dispatch_after_confirmation_throws()
     {
         var core = new TestCore();
         var booking = await core.AddRequestedAsync();

@@ -9,7 +9,7 @@ namespace ResourceBooking.Core.Tests.Dispatching;
 public class DispatcherTests
 {
     [Fact]
-    public async Task Обычный_путь_создание_проверка_подтверждение_отметка()
+    public async Task test_dispatch_when_available_confirms_booking()
     {
         var core = new TestCore();
         var booking = await core.AddRequestedAsync();
@@ -25,7 +25,7 @@ public class DispatcherTests
     }
 
     [Fact]
-    public async Task Отказ_Tool_переводит_Job_в_rejected_с_причиной()
+    public async Task test_dispatch_when_overlapping_records_rejection()
     {
         var core = new TestCore();
         var resource = Guid.NewGuid();
@@ -41,7 +41,7 @@ public class DispatcherTests
     }
 
     [Fact]
-    public async Task Соседний_интервал_не_пересекается()
+    public async Task test_dispatch_when_adjacent_confirms_booking()
     {
         var core = new TestCore();
         var resource = Guid.NewGuid();
@@ -55,7 +55,7 @@ public class DispatcherTests
     }
 
     [Fact]
-    public async Task Лимит_пользователя_четвёртая_бронь_отклоняется()
+    public async Task test_dispatch_at_user_limit_rejects_booking()
     {
         var core = new TestCore();
         var user = Guid.NewGuid();
@@ -69,7 +69,7 @@ public class DispatcherTests
     }
 
     [Fact]
-    public async Task Падение_Tool_переводит_Job_в_check_failed_после_трёх_попыток()
+    public async Task test_dispatch_after_three_crashes_fails_job()
     {
         var crashing = new CrashingRule();
         var core = new TestCore(crashing, new OverlapRule());
@@ -89,7 +89,7 @@ public class DispatcherTests
     }
 
     [Fact]
-    public async Task Временный_сбой_оставляет_Job_requested_без_засчитанной_попытки()
+    public async Task test_dispatch_when_unavailable_keeps_retry_budget()
     {
         var core = new TestCore(new UnavailableRule());
         var booking = await core.AddRequestedAsync();
@@ -103,7 +103,7 @@ public class DispatcherTests
     }
 
     [Fact]
-    public async Task Новый_Tool_добавляется_регистрацией_без_правки_Dispatcher()
+    public async Task test_dispatch_with_custom_rule_applies_rule()
     {
         var core = new TestCore(new OverlapRule(), new MaxDurationRule(TimeSpan.FromMinutes(30)));
         var booking = await core.AddRequestedAsync();
@@ -115,7 +115,7 @@ public class DispatcherTests
     }
 
     [Fact]
-    public async Task После_start_проверка_не_запускается()
+    public async Task test_dispatch_at_start_skips_tool()
     {
         var gate = new GateRule();
         var core = new TestCore(gate);
@@ -130,7 +130,7 @@ public class DispatcherTests
     }
 
     [Fact]
-    public async Task Неизвестная_бронь_ошибка_booking_not_found()
+    public async Task test_dispatch_when_missing_reports_not_found()
     {
         var core = new TestCore();
 
@@ -140,7 +140,7 @@ public class DispatcherTests
     }
 
     [Fact]
-    public async Task Таймер_переводит_confirmed_в_expired_после_end()
+    public async Task test_timer_at_end_expires_booking()
     {
         var core = new TestCore();
         var booking = await core.AddConfirmedAsync();

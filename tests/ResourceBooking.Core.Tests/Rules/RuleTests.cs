@@ -5,7 +5,7 @@ namespace ResourceBooking.Core.Tests.Rules;
 public class RuleTests
 {
     [Fact]
-    public async Task OverlapRule_свободный_интервал_Pass()
+    public async Task test_overlap_when_free_passes()
     {
         var result = await new OverlapRule().CheckAsync(StubReader.Context(new StubReader()), default);
 
@@ -14,7 +14,7 @@ public class RuleTests
     }
 
     [Fact]
-    public async Task OverlapRule_занятый_интервал_Reject_interval_taken()
+    public async Task test_overlap_when_occupied_rejects()
     {
         var result = await new OverlapRule()
             .CheckAsync(StubReader.Context(new StubReader { Overlap = true }), default);
@@ -29,7 +29,7 @@ public class RuleTests
     [InlineData(2, true)]
     [InlineData(3, false)]
     [InlineData(5, false)]
-    public async Task UserLimitRule_три_активные_брони_и_больше_Reject(int active, bool passed)
+    public async Task test_limit_for_active_count_matches_threshold(int active, bool passed)
     {
         var result = await new UserLimitRule()
             .CheckAsync(StubReader.Context(new StubReader { ActiveBookings = active }), default);
@@ -40,7 +40,7 @@ public class RuleTests
     }
 
     [Fact]
-    public async Task Временный_сбой_чтения_пробрасывается_как_RuleUnavailableException()
+    public async Task test_overlap_when_reader_fails_propagates_error()
     {
         var reader = new StubReader { Failure = new RuleUnavailableException("db down") };
 
@@ -49,7 +49,7 @@ public class RuleTests
     }
 
     [Fact]
-    public void Оба_Tool_за_одним_контрактом_и_с_разными_кодами()
+    public void test_rules_when_compared_expose_distinct_codes()
     {
         IBookingRule[] rules = [new OverlapRule(), new UserLimitRule()];
 
