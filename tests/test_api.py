@@ -79,6 +79,16 @@ def wait_ready():
 
 
 class ApiTests(unittest.TestCase):
+    def test_list_when_limit_is_at_bounds_returns_ok(self):
+        for limit in (1, 100):
+            with self.subTest(limit=limit):
+                request("GET", base + "?limit=" + str(limit), 200)
+
+    def test_list_when_limit_is_outside_bounds_returns_invalid_params(self):
+        for limit in (0, 101):
+            with self.subTest(limit=limit):
+                request("GET", base + "?limit=" + str(limit), 400, code="invalid_params")
+
     def test_booking_lifecycle(self):
         start = datetime.now(timezone.utc) + timedelta(days=1)
         data = {"resourceId": room, "start": start.isoformat(), "end": (start + timedelta(hours=1)).isoformat()}
@@ -91,7 +101,6 @@ class ApiTests(unittest.TestCase):
         path = base + "/" + first["id"]
         request("GET", path, 404, subject=other, code="booking_not_found")
         request("POST", path + "/check-in", 404, code="booking_not_found")
-        request("GET", base + "?limit=101", 400, code="invalid_params")
         create(dict(data, resourceId=str(uuid.uuid4())), 409, "idempotency_key_conflict")
         for _ in range(40):
             result = request("GET", path, 200)
@@ -99,6 +108,9 @@ class ApiTests(unittest.TestCase):
                 break
             time.sleep(0.25)
         self.assertEqual(result["status"], "confirmed")
+        self.assertIsNone(result["reason"])
+        self.assertTrue(result["canCancel"])
+        self.assertEqual(create(data, 200), result)
         with ThreadPoolExecutor(max_workers=2) as pool:
             replay_ids = list(pool.map(lambda _: create(data, 200)["id"], range(2)))
         self.assertEqual(replay_ids, [first["id"], first["id"]])
