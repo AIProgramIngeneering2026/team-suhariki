@@ -51,3 +51,12 @@ powershell -ExecutionPolicy Bypass -File tests/p4.ps1
 
 Для запросов передайте Bearer JWT с подписью HS256 ключом JWT_SECRET, issuer resource-booking, audience resource-booking-api, сроком exp и UUID пользователя в sub. Для ответственного подпишите также claim managed_resource с UUID закреплённого ресурса. Пример выпуска тестового токена и полного сценария HTTP находится в tests/test_api.py. Результат брони доступен через GET /api/bookings/{bookingId}. Фоновый обработчик использует правила ядра и таймер. В этой практике фиксируется история переходов, доставка email за пределами прототипа.
 
+## Практика 5
+
+Из корня репозитория запустите модульные тесты с .NET SDK 8 и порогом 80% строк ядра:
+
+```sh
+dotnet test tests/ResourceBooking.Core.Tests -p:CollectCoverage=true -p:Threshold=80 -p:ThresholdType=line -p:CoverletOutputFormat=cobertura
+```
+
+Отчёт появится в `tests/ResourceBooking.Core.Tests/coverage.cobertura.xml`. Для проверки HTTP, PostgreSQL и перезапуска API выполните `pwsh -File tests/p4.ps1` при запущенном Docker Compose. В правилах защиты ветки main администратор должен включить обязательные проверки `P5 Core coverage` и `P5 API PostgreSQL`.

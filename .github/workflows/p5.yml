@@ -1,0 +1,28 @@
+name: Practice 5
+on: [pull_request, push]
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    name: P5 Core coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test tests/ResourceBooking.Core.Tests -p:CollectCoverage=true -p:Threshold=80 -p:ThresholdType=line -p:CoverletOutputFormat=cobertura
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-coverage
+          path: tests/ResourceBooking.Core.Tests/coverage.cobertura.xml
+  integration:
+    name: P5 API PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./tests/p4.ps1
+        shell: pwsh
