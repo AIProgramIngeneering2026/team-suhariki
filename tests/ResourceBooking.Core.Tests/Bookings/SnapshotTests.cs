@@ -7,7 +7,7 @@ public class SnapshotTests
     [Theory]
     [InlineData(BookingStatus.CheckFailed)]
     [InlineData(BookingStatus.Rejected)]
-    public void test_restore_after_failed_check_preserves_snapshot(BookingStatus status)
+    public void RestoreAfterFailedCheckPreservesSnapshot(BookingStatus status)
     {
         var saved = BookingFactory.InStatus(status).Snapshot();
 
