@@ -11,6 +11,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{BFAB24C2-CDE
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ResourceBooking.Api", "src\ResourceBooking.Api\ResourceBooking.Api.csproj", "{2E807372-013E-4C56-BFEE-817AFE51DC3C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ResourceBooking.Notifications.Tests", "tests\ResourceBooking.Notifications.Tests\ResourceBooking.Notifications.Tests.csproj", "{35360177-2369-461A-9F26-6FFADF1828F7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -29,6 +31,10 @@ Global
 		{2E807372-013E-4C56-BFEE-817AFE51DC3C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2E807372-013E-4C56-BFEE-817AFE51DC3C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2E807372-013E-4C56-BFEE-817AFE51DC3C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{35360177-2369-461A-9F26-6FFADF1828F7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{35360177-2369-461A-9F26-6FFADF1828F7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{35360177-2369-461A-9F26-6FFADF1828F7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{35360177-2369-461A-9F26-6FFADF1828F7}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
