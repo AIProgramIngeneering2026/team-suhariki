@@ -67,7 +67,21 @@ sealed class Session(NpgsqlConnection connection) : IBookingRepository, IClock
         await History(b);
     }
 
-    Task History(Booking b) => Execute("insert into booking_history(booking_id,status) values ($1,$2)", b.Id,b.Status.ToApiCode());
+    async Task History(Booking b)
+    {
+        var status = b.Status.ToApiCode();
+        await Execute("insert into booking_history(booking_id,status) values ($1,$2)", b.Id, status);
+        if (b.Status is BookingStatus.Confirmed or BookingStatus.Rejected
+            or BookingStatus.Cancelled or BookingStatus.Expired)
+        {
+            // The same transaction saves the booking, its history and the event payload.
+            await Execute("""
+                insert into notification_outbox(booking_id,user_id,event,reason)
+                values ($1,$2,$3,nullif($4,''))
+                """, b.Id, b.UserId, status, b.RejectReasonCode ?? "");
+        }
+    }
+
     public async Task<Booking> GetAsync(Guid id, CancellationToken ct = default) =>
         await Scalar("select snapshot::text from bookings where id=$1", id) is string json
             ? Decode(json) : throw new BookingNotFoundException(id);

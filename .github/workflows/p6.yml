@@ -1,0 +1,15 @@
+name: Practice 6
+on: [pull_request, push]
+permissions:
+  contents: read
+jobs:
+  notifications:
+    name: P6 Notification contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test tests/ResourceBooking.Notifications.Tests -m:1 --disable-build-servers
