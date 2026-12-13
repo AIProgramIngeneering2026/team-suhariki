@@ -49,7 +49,7 @@ powershell -ExecutionPolicy Bypass -File tests/p4.ps1
 
 Сохраните эти значения для следующих запусков с тем же томом. Остановка с сохранением базы — `docker compose down`. HTTP API слушает localhost:8080. Учебный каталог содержит аудиторию `6f1c2a9e-1d3b-4a51-9a0e-2b7c5d8e9f10` и проектор с окончанием `9f11`. Оба доступны авторизованным пользователям круглосуточно. В тестовой конфигурации имя владельца для ответственного отображается как идентификатор пользователя.
 
-Для запросов передайте Bearer JWT с подписью HS256 ключом JWT_SECRET, issuer resource-booking, audience resource-booking-api, сроком exp и UUID пользователя в sub. Для ответственного подпишите также claim managed_resource с UUID закреплённого ресурса. Пример выпуска тестового токена и полного сценария HTTP находится в tests/test_api.py. Результат брони доступен через GET /api/bookings/{bookingId}. Фоновый обработчик использует правила ядра и таймер. В этой практике фиксируется история переходов, доставка email за пределами прототипа.
+Для запросов передайте Bearer JWT с подписью HS256 ключом JWT_SECRET, issuer resource-booking, audience resource-booking-api, сроком exp и UUID пользователя в sub. Для ответственного подпишите также claim managed_resource с UUID закреплённого ресурса. Пример выпуска тестового токена и полного сценария HTTP находится в tests/test_api.py. Результат брони доступен через GET /api/bookings/{bookingId}. Фоновый обработчик использует правила ядра и таймер. В P4 проверяется история переходов. Для уведомлений см. раздел P6 ниже.
 
 ## Практика 5
 
@@ -60,3 +60,30 @@ dotnet test tests/ResourceBooking.Core.Tests -p:CollectCoverage=true -p:Threshol
 ```
 
 Отчёт появится в `tests/ResourceBooking.Core.Tests/coverage.cobertura.xml`. Для проверки HTTP, PostgreSQL и перезапуска API выполните `pwsh -File tests/p4.ps1` при запущенном Docker Compose. В правилах защиты ветки main администратор должен включить обязательные проверки `P5 Core coverage` и `P5 API PostgreSQL`.
+
+## Практика 6. Уведомления о брони
+
+Из корня репозитория с .NET 8 SDK выполните одну команду.
+
+```sh
+dotnet test tests/ResourceBooking.Notifications.Tests -m:1 --disable-build-servers
+```
+
+Эту же команду выполняет [P6 Notification contract](.github/workflows/p6.yml) для push и PR.
+Каждый тест запускает свой HTTP-сервер Kestrel на свободном порту 127.0.0.1.
+Для первого восстановления пакетов нужен доступ к NuGet. Docker, PostgreSQL, JWT и аккаунт
+почтового провайдера для этих тестов не требуются. Проверку записи событий в PostgreSQL
+выполняет отдельный сценарий `tests/p4.ps1` после отмены, повторов и перезапуска API.
+
+Для тренировочного шлюза принят контракт `POST /v1/notifications`. Шлюз принимает
+`Idempotency-Key` с UUID события, JSON с полями `bookingId`, `userId`, `status`, `reason`
+и возвращает `202 Accepted`, `Content-Type: application/json`, `X-Request-Id` и JSON
+с `accepted: true` и `notificationId`, равным ключу. Шлюз обязан сохранить результат
+по ключу и вернуть его при повторе того же запроса без второго письма. Другое тело
+с тем же ключом получает 409. Без этой гарантии включать повторы POST нельзя.
+
+При запуске API адрес шлюза задаётся через `NOTIFICATION_BASE_URL` (схема, хост
+и при необходимости порт). Если адрес пуст, события остаются в таблице
+`notification_outbox`. При включении отправки обработчик заберёт и накопленные
+события. Для учебных прогонов используйте отдельную БД и тестовый шлюз.
+Принятие события шлюзом не гарантирует доставку в почтовый ящик.
