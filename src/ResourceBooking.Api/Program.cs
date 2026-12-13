@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authentication;
+﻿using ResourceBooking.Api.Notifications;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
@@ -35,6 +36,18 @@ builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration
     ?? throw new InvalidOperationException("Требуется строка подключения Bookings")));
 builder.Services.AddSingleton<Database>();
 builder.Services.AddHostedService<Worker>();
+var gateway = builder.Configuration["NOTIFICATION_BASE_URL"];
+if (!string.IsNullOrWhiteSpace(gateway))
+{
+    if (!Uri.TryCreate(gateway, UriKind.Absolute, out var address) ||
+        address.Scheme is not ("http" or "https") || !string.IsNullOrEmpty(address.UserInfo) ||
+        address.PathAndQuery != "/" || !string.IsNullOrEmpty(address.Fragment))
+        throw new InvalidOperationException("NOTIFICATION_BASE_URL должен содержать только адрес HTTP(S) шлюза");
+    builder.Services.AddSingleton(_ => NotificationAdapter.CreateClient(address));
+    builder.Services.AddSingleton<NotificationAdapter>();
+    builder.Services.AddSingleton<NotificationDelivery>();
+    builder.Services.AddHostedService<NotificationWorker>();
+}
 var app = builder.Build();
 await app.Services.GetRequiredService<Database>().Migrate();
 app.UseRouting();

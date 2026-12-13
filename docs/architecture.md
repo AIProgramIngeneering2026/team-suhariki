@@ -8,6 +8,9 @@
 Сквозная цепочка проекта: **запрос → Job → Dispatcher → Registry → Tool → ToolResult**. В РесурсБрони Job — это бронь
 одного ресурса на интервал, Tool — правило проверки брони (`IBookingRule`), ToolResult — `RuleResult`.
 
+> В прототипе P6 почтовая интеграция использует [HTTP-шлюз и отдельную политику повторов](adr/0006-http-notifications.md).
+> Ниже описана целевая архитектура с прямым SMTP.
+
 ## Контекст (C4, уровень Context)
 
 ```mermaid
