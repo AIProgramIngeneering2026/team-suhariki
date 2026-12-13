@@ -1,4 +1,7 @@
 ﻿services:
+  api:
+    environment:
+      NOTIFICATION_BASE_URL: ""
   core-tests:
     image: mcr.microsoft.com/dotnet/sdk:8.0
     working_dir: /src
