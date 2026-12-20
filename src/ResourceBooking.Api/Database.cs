@@ -61,9 +61,15 @@ sealed class Session(NpgsqlConnection connection) : IBookingRepository, IClock
     }
 
     static Booking Decode(string json) => Booking.Restore(JsonSerializer.Deserialize<BookingSnapshot>(json)!);
-    public async Task AddAsync(Booking b, CancellationToken ct = default)
+    public Task AddAsync(Booking b, CancellationToken ct = default) => AddWithRequestAsync(b, null);
+
+    public async Task<Guid?> CreationRequest(Guid id) =>
+        await Scalar("select creation_request_id from bookings where id=$1", id) as Guid?;
+
+    public async Task AddWithRequestAsync(Booking b, Guid? requestId)
     {
-        await Execute("insert into bookings(id,snapshot) values ($1,$2::jsonb)", b.Id, JsonSerializer.Serialize(b.Snapshot()));
+        await Execute("insert into bookings(id,snapshot,creation_request_id) values ($1,$2::jsonb,$3)",
+            b.Id, JsonSerializer.Serialize(b.Snapshot()), (object?)requestId ?? DBNull.Value);
         await History(b);
     }
 

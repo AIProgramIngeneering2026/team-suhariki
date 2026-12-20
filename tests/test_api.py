@@ -22,6 +22,7 @@ room = "6f1c2a9e-1d3b-4a51-9a0e-2b7c5d8e9f10"
 owner = str(uuid.UUID(int=1))
 other = str(uuid.UUID(int=2))
 base = "/api/bookings"
+seen_requests = set()
 
 
 def encoded(data):
@@ -61,7 +62,9 @@ def request(method, path, expected, *, subject=owner, data=None, key=None, code=
             spec = contract["components"]["responses"][spec["$ref"].split("/")[-1]]
         schema = spec["content"]["application/json"]["schema"]
         validator.evolve(schema=schema).validate(body)
-        assert response.headers["X-Request-Id"]
+        correlation = uuid.UUID(response.headers["X-Request-Id"])
+        assert correlation not in seen_requests
+        seen_requests.add(correlation)
         if code:
             assert body["error"]["code"] == code, body
             assert body["error"]["requestId"] == response.headers["X-Request-Id"]
@@ -79,6 +82,10 @@ def wait_ready():
 
 
 class ApiTests(unittest.TestCase):
+    def test_health_endpoints(self):
+        self.assertEqual(request("GET", "/health/live", 200), {"status": "ok"})
+        self.assertEqual(request("GET", "/health/ready", 200), request("GET", "/health", 200))
+
     def test_list_when_limit_is_at_bounds_returns_ok(self):
         for limit in (1, 100):
             with self.subTest(limit=limit):
