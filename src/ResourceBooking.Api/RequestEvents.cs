@@ -5,12 +5,13 @@ internal static class RequestEvents
     public static void Configure(WebApplicationBuilder builder) => builder.Logging.ClearProviders();
 
     public static void Write(string operation, string outcome, Guid? jobId = null,
-        Guid? correlationId = null, string level = "info", int? attempts = null)
+        Guid? correlationId = null, string level = "info", int? attempts = null,
+        Guid? proposalId = null, string? reason = null, string? decision = null)
     {
         Console.WriteLine(JsonSerializer.Serialize(new
         {
             time = DateTimeOffset.UtcNow, level, operation, outcome,
-            job_id = jobId, correlation_id = correlationId, attempts
+            job_id = jobId, correlation_id = correlationId, attempts, proposal_id = proposalId, reason, decision
         }));
     }
 
@@ -35,7 +36,9 @@ internal static class RequestEvents
             if (id == null && Guid.TryParse(context.Request.RouteValues["bookingId"] as string, out var booking))
                 id = booking;
             Write($"{method} {route}", status.ToString(), id, correlation,
-                status >= 500 ? "error" : status >= 400 ? "warning" : "info");
+                status >= 500 ? "error" : status >= 400 ? "warning" : "info",
+                proposalId: context.Items["proposal_id"] as Guid?, reason: context.Items["proposal_error"] as string,
+                decision: context.Items["proposal_choice"] as string);
         }
     }
 }
