@@ -21,7 +21,7 @@ info:
     - Не больше 30 запросов в минуту от пользователя на все операции с авторизацией. Больше → `429 rate_limited`
       с заголовком `Retry-After` в секундах.
     - Каждый ответ содержит заголовок `X-Request-Id`; в ошибках то же значение — в `error.requestId`.
-    - Все ошибки 4xx и 5xx — в едином формате `Error`. Единственное исключение — служебный `/health`: его `503`
+    - Все ошибки 4xx и 5xx — в едином формате `Error`. Исключение составляют /health и /health/ready. Для них `503`
       возвращает тело `Health`, чтобы проверка доступности не зависела от формата ошибок API.
     - Списки постраничные: `limit` от 1 до 100 (по умолчанию 20), продолжение — по `nextCursor`.
 servers:
@@ -460,6 +460,55 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+
+  /health/live:
+    get:
+      tags: [service]
+      operationId: liveness
+      summary: Процесс отвечает без обращения к БД
+      security: []
+      responses:
+        '200':
+          description: Процесс работает
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [ok] }
+
+  /health/ready:
+    get:
+      tags: [service]
+      operationId: readiness
+      summary: Доступность API и PostgreSQL
+      description: |
+        Служебная проверка для `docker compose` и мониторинга. Исключение из единого формата ошибок:
+        `503` возвращает тело `Health`, а не `Error`. Ограничение частоты запросов на `/health/ready` не действует.
+      security: []
+      responses:
+        '200':
+          description: Сервис и база доступны
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: База недоступна
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
 
   /health:
     get:

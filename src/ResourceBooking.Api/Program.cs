@@ -13,6 +13,8 @@ using System.Text.Json;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
+// Framework request logs can include query strings. Only emit our allowlisted events.
+RequestEvents.Configure(builder);
 var secret = builder.Configuration["JWT_SECRET"] ?? throw new InvalidOperationException("Требуется JWT_SECRET");
 if (Encoding.UTF8.GetByteCount(secret) < 32) throw new InvalidOperationException("JWT_SECRET короче 32 байт");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
@@ -50,10 +52,10 @@ if (!string.IsNullOrWhiteSpace(gateway))
 }
 var app = builder.Build();
 await app.Services.GetRequiredService<Database>().Migrate();
+app.Use(RequestEvents.Track);
 app.UseRouting();
 app.Use(async (ctx,next) =>
 {
-    ctx.Response.Headers["X-Request-Id"] = ctx.TraceIdentifier;
     try
     {
         await next();
@@ -74,7 +76,6 @@ app.Use(async (ctx,next) =>
             NpgsqlException => new ApiError(503,"service_unavailable","Хранилище недоступно"),
             _ => new ApiError(500,"internal_error","Внутренняя ошибка сервиса")
         };
-        if(err.Status >= 500) app.Logger.LogError(e,"Ошибка запроса {RequestId}",ctx.TraceIdentifier);
         ctx.Response.StatusCode = err.Status;
         if(err.Code is "rate_limited" or "service_unavailable") ctx.Response.Headers.RetryAfter = "60";
         await ctx.Response.WriteAsJsonAsync(new { error = new { code=err.Code,message=err.Message,field=err.Field,details=err.Details,requestId=ctx.TraceIdentifier } });
@@ -89,11 +90,9 @@ app.Use(async (ctx,next) =>
     await next();
 });
 app.UseRateLimiter();
-app.MapGet("/health",async (Database db) =>
-{
-    try { await db.Run(s=>s.Scalar("select 1")); return Results.Ok(new { status="ok",checks=new { database="ok" } }); }
-    catch(NpgsqlException) { return Results.Json(new { status="degraded",checks=new { database="unavailable" } },statusCode:503); }
-});
+app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }));
+app.MapGet("/health/ready", Readiness);
+app.MapGet("/health", Readiness);
 var api = app.MapGroup("/api").RequireRateLimiting("user");
 api.MapPost("/bookings", BookingApi.Create);
 api.MapGet("/bookings/{bookingId}", BookingApi.Get);
@@ -103,6 +102,23 @@ api.MapGet("/bookings", BookingApi.List);
 api.MapGet("/resources", BookingApi.Search);
 api.MapGet("/managed-resources/{resourceId}/bookings", BookingApi.Managed);
 app.Run();
+
+static async Task<IResult> Readiness(NpgsqlDataSource source, CancellationToken ct)
+{
+    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+    deadline.CancelAfter(TimeSpan.FromSeconds(2));
+    try
+    {
+        await using var command = source.CreateCommand("select 1 from bookings limit 0");
+        command.CommandTimeout = 2;
+        await command.ExecuteNonQueryAsync(deadline.Token);
+        return Results.Ok(new { status = "ok", checks = new { database = "ok" } });
+    }
+    catch (Exception e) when (e is NpgsqlException or TimeoutException or OperationCanceledException)
+    {
+        return Results.Json(new { status = "degraded", checks = new { database = "unavailable" } }, statusCode: 503);
+    }
+}
 
 sealed class ApiError(int status,string code,string message,string? field=null,object? details=null) : Exception(message)
 {
