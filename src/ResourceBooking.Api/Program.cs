@@ -8,6 +8,7 @@ using ResourceBooking.Core.Bookings;
 using ResourceBooking.Core.Errors;
 using ResourceBooking.Core.Rules;
 using ResourceBooking.Core.Storage;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
@@ -114,7 +115,7 @@ static async Task<IResult> Readiness(NpgsqlDataSource source, CancellationToken 
         await command.ExecuteNonQueryAsync(deadline.Token);
         return Results.Ok(new { status = "ok", checks = new { database = "ok" } });
     }
-    catch (Exception e) when (e is NpgsqlException or TimeoutException or OperationCanceledException)
+    catch (Exception e) when (e is NpgsqlException or SocketException or TimeoutException or OperationCanceledException)
     {
         return Results.Json(new { status = "degraded", checks = new { database = "unavailable" } }, statusCode: 503);
     }
