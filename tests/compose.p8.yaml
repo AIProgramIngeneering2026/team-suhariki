@@ -1,0 +1,17 @@
+services:
+  gateway:
+    image: python:3.12-alpine
+    volumes:
+      - ./tests/p8_gateway.py:/gateway.py:ro
+    command: ["python", "/gateway.py"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/count')"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  api:
+    depends_on:
+      gateway:
+        condition: service_healthy
+    environment:
+      NOTIFICATION_BASE_URL: http://gateway:8090

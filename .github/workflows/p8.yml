@@ -1,0 +1,25 @@
+name: Practice 8
+on: [pull_request, push]
+permissions:
+  contents: read
+
+jobs:
+  reviews:
+    name: P8 operator decisions and upgrade
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet run --project tests/P8.Reviews
+      - run: python3 tests/p8.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p8-results
+          path: p8-results.json
+          if-no-files-found: error
