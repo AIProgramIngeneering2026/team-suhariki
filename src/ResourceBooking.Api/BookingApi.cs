@@ -61,6 +61,7 @@ static class BookingApi
             var existing=await s.Scalar("select booking_id from creation_keys where owner_id=$1 and key=$2",owner,key);
             if(existing is Guid id)
             {
+                c.Items["job_id"] = id;
                 var old=await s.GetAsync(id);
                 try
                 {
@@ -74,7 +75,8 @@ static class BookingApi
             var booking=Booking.Create(Guid.NewGuid(),owner,resource,start,end,s.UtcNow);
             if((await s.FindAsync(b=>b.UserId==owner && b.Status==BookingStatus.Requested)).Count>=5)
                 throw new ApiError(429,"too_many_pending_requests","Ожидают проверки пять броней",null,new { limit=5 });
-            await s.AddAsync(booking);
+            c.Items["job_id"] = booking.Id;
+            await s.AddWithRequestAsync(booking, Guid.Parse(c.TraceIdentifier));
             await s.Execute("insert into creation_keys(owner_id,key,booking_id) values ($1,$2,$3)",owner,key,booking.Id);
             return Results.Accepted("/api/bookings/"+booking.Id, await View(s,booking));
         });
