@@ -1,0 +1,25 @@
+name: Practice 7
+on: [pull_request, push]
+permissions:
+  contents: read
+
+jobs:
+  diagnostics:
+    name: P7 diagnostics and PostgreSQL migration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet run --project tests/P7.Diagnostics
+      - run: python3 tests/p7.py
+      - run: cat p7-results.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p7-results
+          path: p7-results.md
+          if-no-files-found: error
