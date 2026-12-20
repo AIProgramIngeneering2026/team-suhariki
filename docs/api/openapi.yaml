@@ -1,7 +1,7 @@
 ﻿openapi: 3.0.3
 info:
   title: РесурсБронь API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     REST API сервиса бронирования аудиторий и оборудования. Job — бронь одного ресурса на интервал [start, end).
     Состояния и переходы Job — docs/job-states.md, сценарии и ошибки E1–E28 — docs/requirements.md.
@@ -461,6 +461,98 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /api/bookings/{bookingId}/proposal:
+    parameters:
+      - $ref: '#/components/parameters/BookingId'
+    post:
+      tags: [responsible]
+      operationId: analyzeBooking
+      summary: Получить или создать совет для завершённой брони без тела запроса
+      description: Требуется managed_resource. При повторе возвращается тот же совет и актуальное решение.
+      responses:
+        '200':
+          $ref: '#/components/responses/ProposalResult'
+        '400':
+          $ref: '#/components/responses/InvalidParams'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/ProposalMissing'
+        '409':
+          $ref: '#/components/responses/ProposalConflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '502':
+          $ref: '#/components/responses/InvalidProposal'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '504':
+          $ref: '#/components/responses/AgentTimeout'
+    get:
+      tags: [responsible]
+      operationId: readProposal
+      summary: Прочитать сохранённый совет и решение без вызова Tool
+      responses:
+        '200':
+          $ref: '#/components/responses/ProposalResult'
+        '400':
+          $ref: '#/components/responses/InvalidParams'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/ProposalMissing'
+        '409':
+          $ref: '#/components/responses/ProposalConflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/bookings/{bookingId}/proposal/{proposalId}/decision:
+    post:
+      tags: [responsible]
+      operationId: decideProposal
+      summary: Сохранить первое решение без исполнения совета
+      parameters:
+        - $ref: '#/components/parameters/BookingId'
+        - name: proposalId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OperatorChoice'
+      responses:
+        '200':
+          $ref: '#/components/responses/ProposalResult'
+        '400':
+          $ref: '#/components/responses/InvalidParams'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/ProposalMissing'
+        '409':
+          $ref: '#/components/responses/ProposalConflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
   /health/live:
     get:
       tags: [service]
@@ -590,6 +682,54 @@ components:
         maxLength: 200
 
   schemas:
+    Proposal:
+      type: object
+      required: [jobId, proposalId, attempt, status, advice, decision]
+      properties:
+        jobId: {type: string, format: uuid}
+        proposalId: {type: string, format: uuid}
+        attempt: {type: integer, minimum: 0}
+        status: {type: string, enum: [pending, accepted, declined]}
+        advice:
+          $ref: '#/components/schemas/Advice'
+        decision:
+          type: object
+          nullable: true
+          required: [choice, comment, operatorId, decidedAt]
+          properties:
+            choice: {type: string, enum: [accepted, declined]}
+            comment: {type: string, minLength: 1, maxLength: 500}
+            operatorId: {type: string, format: uuid}
+            decidedAt: {type: string, format: date-time}
+
+    Advice:
+      type: object
+      additionalProperties: false
+      required: [action, reason, evidence, confidence]
+      properties:
+        action: {type: string, enum: [verify_usage, review_slot, review_history]}
+        reason: {type: string, minLength: 1, maxLength: 500, pattern: '\S'}
+        confidence: {type: number, minimum: 0, maximum: 1}
+        evidence:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, value]
+            properties:
+              field: {type: string, enum: [status]}
+              value: {type: string, enum: [used, rejected, expired, timed_out, check_failed, cancelled]}
+
+    OperatorChoice:
+      type: object
+      additionalProperties: false
+      required: [choice, comment]
+      properties:
+        choice: {type: string, enum: [accepted, declined]}
+        comment: {type: string, minLength: 1, maxLength: 500, pattern: '\S'}
+
     ResourceType:
       type: string
       enum: [room, equipment]
@@ -795,6 +935,11 @@ components:
     ErrorCode:
       type: string
       enum:
+        - job_active
+        - proposal_not_found
+        - decision_conflict
+        - invalid_proposal
+        - agent_timeout
         - invalid_params
         - missing_idempotency_key
         - unknown_operation
@@ -938,6 +1083,39 @@ components:
           requestId: 5e6f7a8b9c0d
 
   responses:
+    ProposalResult:
+      description: Сохранённое предложение и решение либо null в поле decision
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Proposal'
+    ProposalMissing:
+      description: booking_not_found или proposal_not_found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProposalConflict:
+      description: job_active или decision_conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InvalidProposal:
+      description: invalid_proposal — ответ агента отклонён
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    AgentTimeout:
+      description: agent_timeout — истекли две секунды
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     InvalidParams:
       description: '`invalid_params` — неверный параметр запроса; поле в `error.field`'
       content:
