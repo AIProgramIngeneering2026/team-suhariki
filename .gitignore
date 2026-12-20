@@ -4,3 +4,6 @@ bin/
 obj/
 TestResults/
 *.user
+.env
+__pycache__/
+p7-results.md
