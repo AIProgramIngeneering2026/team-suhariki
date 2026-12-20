@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using static BookingHttp;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ResourceBooking.Core.Bookings;
@@ -9,23 +10,10 @@ static class BookingApi
     internal static readonly Guid Room = Guid.Parse("6f1c2a9e-1d3b-4a51-9a0e-2b7c5d8e9f10");
     static readonly Guid Equipment = Guid.Parse("6f1c2a9e-1d3b-4a51-9a0e-2b7c5d8e9f11");
     static object Resource(Guid id) => new { id, name=id==Room?"Аудитория Р-237":"Проектор",type=id==Room?"room":"equipment" };
-    static Guid User(HttpContext c) => Guid.Parse(c.User.FindFirst("sub")!.Value);
-    static bool Manages(HttpContext c,Guid resource) => c.User.FindAll("managed_resource").Any(x=>Guid.TryParse(x.Value,out var id)&&id==resource);
-    static Guid Id(string value,string field) => Guid.TryParseExact(value,"D",out var id)?id:throw ApiError.Invalid(field);
     static DateTimeOffset Local(DateTimeOffset t) => t.ToOffset(TimeSpan.FromHours(5));
     static DateTimeOffset Time(string value,string field) =>
         Regex.IsMatch(value,@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,7})?(Z|[+-]\d{2}:\d{2})$") &&
         DateTimeOffset.TryParse(value,CultureInfo.InvariantCulture,DateTimeStyles.None,out var t)? t.ToUniversalTime():throw ApiError.Invalid(field);
-
-    static async Task<byte[]> Body(HttpContext c)
-    {
-        const int max=16384;
-        if(c.Request.ContentLength>max) throw new ApiError(413,"payload_too_large","Тело превышает 16 КБ");
-        var bytes=new byte[max+1];
-        var length=await c.Request.Body.ReadAtLeastAsync(bytes,bytes.Length,false,c.RequestAborted);
-        if(length>max) throw new ApiError(413,"payload_too_large","Тело превышает 16 КБ");
-        return bytes[..length];
-    }
 
     static (Guid resource,DateTimeOffset start,DateTimeOffset end) Parse(byte[] body)
     {

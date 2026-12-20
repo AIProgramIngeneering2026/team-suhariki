@@ -167,10 +167,10 @@ def verify():
     old, _ = request("/api/bookings/" + legacy_job, 200)
     assert old["id"] == legacy_job and old["status"] == "confirmed"
     assert datetime.fromisoformat(old["start"]) == datetime.fromisoformat(snapshot["Start"])
-    assert sql("db", "select count(*) from schema_versions") == "3"
+    assert sql("db", "select count(*) from schema_versions") == "4"
     assert sql("db", "select count(*) from booking_history") == "2"
     assert sql("db", "select count(*) from bookings where creation_request_id is null") == "1"
-    report.append(f"- PostgreSQL 15 → 16, 3 миграции, GET /api/bookings/{legacy_job} — 200 confirmed")
+    report.append(f"- PostgreSQL 15 → 16, 4 миграции, GET /api/bookings/{legacy_job} — 200 confirmed")
     run("stop", "db")
     stopped = health("БД остановлена", 503)
     assert stopped == original

@@ -8,7 +8,6 @@ using ResourceBooking.Core.Bookings;
 using ResourceBooking.Core.Errors;
 using ResourceBooking.Core.Rules;
 using ResourceBooking.Core.Storage;
-using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
@@ -38,6 +37,8 @@ builder.Services.AddRateLimiter(o =>
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("Bookings")
     ?? throw new InvalidOperationException("Требуется строка подключения Bookings")));
 builder.Services.AddSingleton<Database>();
+builder.Services.AddSingleton<IProposalTool, MockProposalTool>();
+builder.Services.AddSingleton<IProposalStore, PostgresProposals>();
 builder.Services.AddHostedService<Worker>();
 var gateway = builder.Configuration["NOTIFICATION_BASE_URL"];
 if (!string.IsNullOrWhiteSpace(gateway))
@@ -95,6 +96,7 @@ app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/health/ready", Readiness);
 app.MapGet("/health", Readiness);
 var api = app.MapGroup("/api").RequireRateLimiting("user");
+ProposalApi.Map(api);
 api.MapPost("/bookings", BookingApi.Create);
 api.MapGet("/bookings/{bookingId}", BookingApi.Get);
 api.MapPost("/bookings/{bookingId}/cancel", (HttpContext c,Database d,string bookingId)=>BookingApi.Change(c,d,bookingId,false));
@@ -115,20 +117,8 @@ static async Task<IResult> Readiness(NpgsqlDataSource source, CancellationToken 
         await command.ExecuteNonQueryAsync(deadline.Token);
         return Results.Ok(new { status = "ok", checks = new { database = "ok" } });
     }
-    catch (Exception e) when (e is NpgsqlException or SocketException or TimeoutException or OperationCanceledException)
+    catch (Exception e) when (e is NpgsqlException or TimeoutException or OperationCanceledException)
     {
         return Results.Json(new { status = "degraded", checks = new { database = "unavailable" } }, statusCode: 503);
     }
 }
-
-sealed class ApiError(int status,string code,string message,string? field=null,object? details=null) : Exception(message)
-{
-    public int Status => status;
-    public string Code => code;
-    public string? Field => field;
-    public object? Details => details;
-    public static ApiError Missing() => new(404,"booking_not_found","Бронь не найдена");
-    public static ApiError Invalid(string field,string problem="wrong_format") => new(400,"invalid_params","Проверьте поле " + field,
-        field,new { violations=new[] { new { field,problem } } });
-}
-
