@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <!-- Offline smoke test with the real dispatcher, logger and P6 HTTP fake. -->
+  <ItemGroup>
+    <ProjectReference Include="../../src/ResourceBooking.Core/ResourceBooking.Core.csproj" />
+    <Compile Include="../../src/ResourceBooking.Api/RequestEvents.cs" />
+    <Compile Include="../../src/ResourceBooking.Api/JobEvents.cs" />
+    <Compile Include="../../src/ResourceBooking.Api/Notifications/NotificationAdapter.cs" />
+    <Compile Include="../../src/ResourceBooking.Api/Notifications/NotificationDelivery.cs" />
+    <Compile Include="../ResourceBooking.Notifications.Tests/FakeGateway.cs" />
+  </ItemGroup>
+</Project>

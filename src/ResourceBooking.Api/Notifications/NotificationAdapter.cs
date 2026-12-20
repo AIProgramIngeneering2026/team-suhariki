@@ -4,7 +4,8 @@ using System.Text.Json;
 
 namespace ResourceBooking.Api.Notifications;
 
-public sealed record Notification(Guid Id, Guid BookingId, Guid UserId, string Status, string? Reason);
+public sealed record Notification(Guid Id, Guid BookingId, Guid UserId, string Status, string? Reason,
+    Guid? CreationRequestId = null);
 
 public enum DeliveryOutcome
 {
@@ -29,6 +30,8 @@ public sealed class NotificationAdapter(HttpClient http)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/v1/notifications");
         request.Headers.Add("Idempotency-Key", item.Id.ToString("D"));
+        if (item.CreationRequestId is Guid correlation)
+            request.Headers.Add("X-Request-Id", correlation.ToString());
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         request.Content = JsonContent.Create(new { item.BookingId, item.UserId, item.Status, item.Reason });
 

@@ -1,7 +1,6 @@
 namespace ResourceBooking.Api.Notifications;
 
-internal sealed class NotificationWorker(Database db, NotificationDelivery delivery,
-    ILogger<NotificationWorker> logger) : BackgroundService
+internal sealed class NotificationWorker(Database db, NotificationDelivery delivery) : BackgroundService
 {
     static async Task<Notification?> Claim(Session s)
     {
@@ -21,7 +20,9 @@ internal sealed class NotificationWorker(Database db, NotificationDelivery deliv
             returning json_build_object('Id',id,'BookingId',booking_id,'UserId',user_id,
                                         'Status',event,'Reason',reason)::text
             """);
-        return payload is string json ? System.Text.Json.JsonSerializer.Deserialize<Notification>(json) : null;
+        if (payload is not string json) return null;
+        var item = System.Text.Json.JsonSerializer.Deserialize<Notification>(json)!;
+        return item with { CreationRequestId = await s.CreationRequest(item.BookingId) };
     }
 
     protected override async Task ExecuteAsync(CancellationToken ct)
@@ -43,15 +44,13 @@ internal sealed class NotificationWorker(Database db, NotificationDelivery deliv
                             """, item.Id, result.Outcome.ToString(), result.Attempts);
                         return true;
                     }, ct);
-                    if (result.Outcome != DeliveryOutcome.Accepted)
-                        logger.LogWarning("Уведомление {Id}: {Outcome}, попыток {Attempts}",
-                            item.Id, result.Outcome, result.Attempts);
+                    JobEvents.Delivered(item, result);
                     continue;
                 }
             }
-            catch (Exception e) when (!ct.IsCancellationRequested)
+            catch (Exception) when (!ct.IsCancellationRequested)
             {
-                logger.LogError(e, "Ошибка обработки очереди уведомлений");
+                RequestEvents.Write("notification.poll", "failed", level: "error");
             }
             await Task.Delay(500, ct);
         }
