@@ -1,10 +1,11 @@
 ﻿DO $$
 BEGIN
-  IF (SELECT count(*) FROM schema_versions) <> 3 OR NOT EXISTS
+  IF (SELECT count(*) FROM schema_versions) <> 4 OR NOT EXISTS
+     (SELECT FROM schema_versions WHERE version LIKE '%.Migrations.004\_proposals.sql') OR NOT EXISTS
      (SELECT FROM schema_versions WHERE version LIKE '%.Migrations.003\_creation\_request.sql') OR NOT EXISTS
      (SELECT FROM schema_versions WHERE version LIKE '%.Migrations.001\_bookings.sql') OR NOT EXISTS
      (SELECT FROM schema_versions WHERE version LIKE '%.Migrations.002\_notification\_outbox.sql') THEN
-    RAISE EXCEPTION 'Expected three migrations exactly once';
+    RAISE EXCEPTION 'Expected four migrations exactly once';
   END IF;
   IF EXISTS (SELECT FROM bookings WHERE creation_request_id IS NULL) THEN
     RAISE EXCEPTION 'Missing creation request ID';
