@@ -18,6 +18,7 @@ internal sealed class FakeGateway : IAsyncDisposable
     readonly ConcurrentQueue<Reply> script;
     readonly ConcurrentDictionary<string, string> accepted = new();
     public ConcurrentQueue<(string Key, string Body)> Calls { get; } = new();
+    public ConcurrentQueue<string> RequestIds { get; } = new();
     public int AcceptedCount => accepted.Count;
     public Uri Address => new(app.Urls.Single());
 
@@ -45,6 +46,7 @@ internal sealed class FakeGateway : IAsyncDisposable
         var key = request.Headers["Idempotency-Key"].ToString();
         using var reader = new StreamReader(request.Body);
         var body = await reader.ReadToEndAsync(context.RequestAborted);
+        RequestIds.Enqueue(request.Headers["X-Request-Id"].ToString());
         Calls.Enqueue((key, body));
         if (!Guid.TryParse(key, out _) || !request.HasJsonContentType())
         {
